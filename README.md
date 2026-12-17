@@ -2,7 +2,7 @@
 
 **Tell Muse what you want to do. Watch it open apps, tap, swipe and type on your iPhone.**
 
-[Get started](#get-started) · [Troubleshooting](#troubleshooting) · [Flash an ESP32](https://notef-neighbor.github.io/musedive-iphone/) · [日本語ガイド](README.ja.md) · [Agent tools](docs/API-REFERENCE.md)
+[Get started](#get-started) · [Troubleshooting](#troubleshooting) · [Flash an ESP32](https://notef-neighbor.github.io/musedive-iphone/) · [日本語ガイド](README.ja.md) · [Agent tools](docs/API-REFERENCE.md) · [Performance benchmarks](docs/PERFORMANCE.md)
 
 ![Concept demo showing the AssistiveTouch button, Muse listening and the cursor moving across the Home Screen to open a ride app](docs/musedive.gif)
 

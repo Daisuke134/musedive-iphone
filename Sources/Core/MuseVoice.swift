@@ -17,18 +17,20 @@ enum MuseVoiceNote {
         wav.append(contentsOf: Array("WAVEfmt ".utf8)); le32(16); le16(1); le16(1)
         le32(UInt32(rate)); le32(UInt32(rate * 2)); le16(2); le16(16)
         wav.append(contentsOf: Array("data".utf8)); le32(bytes)
-        pcm16k.withUnsafeBufferPointer { samples in
-            for s in samples { le16(UInt16(bitPattern: s)) }
-        }
-        let object: [String: Any] = [
-            "node_id": nodeId,
-            "message": "",
-            "output_modality": "text",
-            "device": "mcu-wearable",
-            "items": [["type": "file", "mime_type": "audio/wav", "filename": "voice_note.wav",
-                       "data_base64": wav.base64EncodedString()]],
-        ]
-        return (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+        #if _endian(little)
+        pcm16k.withUnsafeBytes { wav.append(contentsOf: $0) }
+        #else
+        for sample in pcm16k { le16(UInt16(bitPattern: sample)) }
+        #endif
+        // Only the node ID needs JSON escaping. Base64 without line wraps is already JSON string-safe.
+        guard let node = try? JSONEncoder().encode(nodeId) else { return Data() }
+        var body = Data(capacity: node.count + 192 + 4 * ((wav.count + 2) / 3))
+        body.append(contentsOf: #"{"node_id":"#.utf8)
+        body.append(node)
+        body.append(contentsOf: #","message":"","output_modality":"text","device":"mcu-wearable","items":[{"type":"file","mime_type":"audio/wav","filename":"voice_note.wav","data_base64":""#.utf8)
+        body.append(wav.base64EncodedData())
+        body.append(contentsOf: #""}]}"#.utf8)
+        return body
     }
 }
 
@@ -139,6 +141,7 @@ struct VoiceEndDetector: Sendable {
 
     let rate: Int
     private(set) var heardSpeech = false
+    private(set) var level = 0.0
     private var quiet = 0.0
     private var total = 0.0
 
@@ -149,7 +152,7 @@ struct VoiceEndDetector: Sendable {
         guard !samples.isEmpty else { return false }
         let seconds = Double(samples.count) / Double(rate)
         total += seconds
-        let level = samples.reduce(0.0) { $0 + abs(Double($1)) } / Double(samples.count)
+        level = samples.reduce(0.0) { $0 + abs(Double($1)) } / Double(samples.count)
         if level >= Self.speechLevel {
             heardSpeech = true
             quiet = 0

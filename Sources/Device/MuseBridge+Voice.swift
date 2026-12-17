@@ -13,7 +13,14 @@ extension MuseBridge {
     func voiceTurn(pcm16k: [Int16], onHeard: @escaping @MainActor (String) -> Void,
                    onReply: @escaping @MainActor (String) -> Void) async -> MuseVoiceOutcome {
         guard let session = activeSession, connected else { return .failed(String(localized: "Not connected to Muse")) }
-        return await session.voiceTurn(body: MuseVoiceNote.body(nodeId: nodeId, pcm16k: pcm16k),
+        PilotPerformance.timeline.emitEvent("Voice recording finished")
+        let body = await Task.detached(priority: .userInitiated) { [nodeId] in
+            MuseVoiceNote.body(nodeId: nodeId, pcm16k: pcm16k)
+        }.value
+        guard !Task.isCancelled, activeSession === session, connected else {
+            return .failed(String(localized: "Not connected to Muse"))
+        }
+        return await session.voiceTurn(body: body,
                                        onHeard: onHeard, onReply: onReply)
     }
 }
@@ -108,21 +115,12 @@ extension ActiveNoiseSession {
         } catch {
             return .failed(String(localized: "Cannot send your voice"))
         }
-        let (status, ackBody): (Int32, Data) = await withCheckedContinuation { cont in
-            httpWaiters[note.streamId] = cont
-            httpBuffers[note.streamId] = (0, Data())
-            Task { @MainActor [weak self] in
-                for f in note.frames { try? await ws.send(.data(f)) }
-                try? await Task.sleep(for: .seconds(20))
-                if let waiting = self?.httpWaiters.removeValue(forKey: note.streamId) {
-                    self?.httpBuffers.removeValue(forKey: note.streamId)
-                    waiting.resume(returning: (0, Data()))
-                }
-            }
-        }
+        PilotPerformance.timeline.emitEvent("Voice request ready")
+        let (status, ackBody) = await exchange(note, over: ws, timeout: 20)
         guard (200..<300).contains(status), let ack = MuseChatAck.parse(ackBody) else {
             return .failed(status == 0 ? String(localized: "No answer from Muse") : String(localized: "Muse did not accept it (\(Int(status)))"))
         }
+        PilotPerformance.timeline.emitEvent("Voice acknowledged")
         let early = turn.acknowledged(ack)
         // What Muse heard may have come before the acknowledgement, with or before an early reply.
         if !turn.heard.isEmpty, turn.heard != heardShown {
