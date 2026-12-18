@@ -6,7 +6,7 @@ import Foundation
 enum MuseVoiceNote {
     static let rate = 16000
     /// Dedicated side-chat session reused by all MuseDive voice turns so they stay out of Muse's main chat.
-    static let sideChatSessionId = "musedive-iphone"
+    static let sideChatSessionId = "7a4d2c9e-5f1b-4e8a-9c3d-1b6e4a8f2011"
 
     /// The `/chat/subscribe` body: targets `sessionId` when set, or the main chat when nil/empty.
     static func subscribeBody(sessionId: String? = sideChatSessionId) -> Data {
