@@ -4,7 +4,7 @@
 
 声で頼むと、MuseがiPhoneの画面を見てアプリを開き、タップや文字入力を行います。初期設定にはMac、操作時には対応ESP32が必要です。
 
-[Windowsからのインストール（実機未検証）](docs/WINDOWS.ja.md)
+**[Windows用テスト一式 ZIP](https://github.com/notef-neighbor/musedive-iphone/releases/download/ios-v0.1-build7/MuseDive-Windows-test.zip)** · [Unsigned IPA](https://github.com/notef-neighbor/musedive-iphone/releases/download/ios-v0.1-build7/MuseDive-unsigned.ipa) · [SHA-256](https://github.com/notef-neighbor/musedive-iphone/releases/download/ios-v0.1-build7/MuseDive-unsigned.ipa.sha256) · [Windowsからのインストール（実機未検証）](docs/WINDOWS.ja.md)
 
 ![AssistiveTouchからMuseを呼び出し、カーソルが配車アプリへ移動する様子](docs/musedive.gif)
 
